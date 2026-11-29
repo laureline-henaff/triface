@@ -4,7 +4,7 @@
 
 ## À propos
 
-`triface` est le nouveau nom du dépôt **Projet-IHM3**, un projet réalisé dans le cadre d'un cours d'IHM (Interface Homme-Machine).
+`triface` est un projet réalisé dans le cadre d'un cours d'IHM (Interface Homme-Machine).
 
 ## Contenu actuel
 
