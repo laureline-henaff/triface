@@ -16,6 +16,6 @@ Le dépôt est en cours d'initialisation et contient pour l'instant :
 ## Pour commencer
 
 ```bash
-git clone https://github.com/laureline-henaff/Projet-IHM3.git
-cd Projet-IHM3
+git clone https://github.com/laureline-henaff/triface.git
+cd triface
 ```
