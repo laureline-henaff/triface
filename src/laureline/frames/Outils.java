@@ -1,0 +1,476 @@
+/**
+ * Ce package contient les classes de l'API traceGPS.
+ * @version 1.2
+ * @author JM CARTRON
+ */
+package laureline.frames;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.text.DecimalFormat; 
+import javax.swing.JOptionPane;
+
+/**
+ * <b>Cette classe offre différents services courants sous forme de méthodes statiques.</b>
+ * <p>
+ * Ces méthodes sont regroupées en régions :
+ * <ul>
+ * <li>outils de saisie et d'affichage</li>
+ * <li>outils concernant le traitement des nombres</li>
+ * <li>outils concernant le traitement des dates</li>
+ * <li>outils concernant le traitement des chaines</li>
+ * </ul>
+ * @version 1.2
+ * @author JM CARTRON
+ */
+public class Outils {
+
+	// --------------------------------------------------------------------------------------------------------------------------
+	// --------------------------------------outils de saisie et d'affichage-----------------------------------------------------
+	// --------------------------------------------------------------------------------------------------------------------------
+
+	/**
+	 * affiche une boite de dialogue pour saisir une donnée
+	 * @param msg   le message indiquant ce qu'il faut saisir
+	 * @param titre le titre de la boite de dialogue
+	 * @return      la chaine saisie (type String)
+	 */
+	public static String saisir(String msg, String titre) {
+		return JOptionPane.showInputDialog(null, msg, titre, JOptionPane.QUESTION_MESSAGE);
+	}
+	
+	/**
+	 * affiche une boite de dialogue pour saisir une donnée (avec un titre par défaut : "Saisie")
+	 * @param msg   le message indiquant ce qu'il faut saisir
+	 * @return      la chaine saisie (type String)
+	 */
+	public static String saisir(String msg) {
+		return JOptionPane.showInputDialog(null, msg, "Saisie", JOptionPane.QUESTION_MESSAGE);
+	}
+	
+	/**
+	 * affiche un message dans une boite de dialogue
+	 * @param msg   le message à afficher
+	 * @param titre le titre de la boite de dialogue
+	 */
+	public static void afficher(String msg, String titre) {
+		JOptionPane.showMessageDialog(null, msg, titre, JOptionPane.INFORMATION_MESSAGE);
+	}	
+	
+	/**
+	 * affiche un message dans une boite de dialogue (avec un titre par défaut : "Message")
+	 * @param msg   le message à afficher
+	 */
+	public static void afficher(String msg) {
+		JOptionPane.showMessageDialog(null, msg, "Message", JOptionPane.INFORMATION_MESSAGE);
+	}
+	
+
+	// --------------------------------------------------------------------------------------------------------------------------
+	// --------------------------------------outils concernant le traitement des nombres-----------------------------------------
+	// --------------------------------------------------------------------------------------------------------------------------
+	
+	/**
+	 * teste si une chaine est bien numérique
+	 * @param laChaine la chaine à tester
+	 * @return         booléen - true si la chaine représente un nombre correct
+	 *                           false dans les autres cas
+	 */
+	public static boolean isNumeric (String laChaine) {
+		if (laChaine == null) return false;
+		try {
+			laChaine = laChaine.replace(",", ".");
+			Double.parseDouble(laChaine);
+			// new java.math.BigDecimal(laChaine);
+			return true;
+		}
+		catch (Exception e) {
+			return false;
+		}
+	}
+	
+	/**
+	 * convertit un nombre en chaine formatée
+	 * @param unNombre le nombre à formater
+	 * @param unFormat le format de conversion (exemples : "00", "0.00", "###,###,##0.00", ...)
+	 * @return une chaine numérique formatée
+	 */
+	public static String formaterNombre(double unNombre, String unFormat) {
+	    DecimalFormat df = new DecimalFormat(unFormat);	
+		return df.format(unNombre);
+	}	
+	
+	
+	// --------------------------------------------------------------------------------------------------------------------------
+	// --------------------------------------outils concernant le traitement des dates-------------------------------------------
+	// --------------------------------------------------------------------------------------------------------------------------	
+
+	/**
+	 * teste si une chaine est bien une date
+	 * @param laChaine la chaine à tester
+	 * @return         booléen - true si la chaine représente une date correcte
+	 *                           false dans les autres cas
+	 */
+	public static boolean isDate (String laChaine) {
+		if (laChaine == null) return false;
+		
+// 		version 1 (ne marche pas correctement)
+//		try {
+//			@SuppressWarnings("unused")
+//			Date uneDate;
+//			uneDate = Outils.convertirEnDate(laChaine);
+//			return true;
+//		}
+//		catch (Exception e) {
+//			return false;
+//		}
+
+		// version 2 du 10/10/2012
+		// remplacement des autres séparateurs par des /
+		laChaine = laChaine.replace(" ", "/");
+		laChaine = laChaine.replace("-", "/");
+		// éclatement de la chaine pour obtenir un tableau de 3 sous-chaines
+		String[] tableau = laChaine.split("/");
+		if (tableau.length != 3) return false;
+
+		// conversion des 3 sous-chaines en type int
+        int j = Integer.parseInt(tableau[0]);		// le jour
+        int m = Integer.parseInt(tableau[1]);		// le mois		
+        int a = Integer.parseInt(tableau[2]);		// l'année
+        
+        // test général
+        if ( m < 0 || m > 12 || j < 0 || j > 31 )  return false;
+        // test des mois de 30 jours
+        if ( ( m == 4 || m == 6 || m == 9 || m == 11 ) && ( j > 30 ) ) return false;
+        // les années bissextiles sont multiples de 4 mais pas de 100, ou bien elles sont multiples de 400 :
+        boolean bissextile = ((a % 4) == 0 && (a % 100) != 0) || (a % 400) == 0;
+        // février des années normales (28 jours)
+        if ( m == 2 && bissextile == false && j > 28 ) return false;
+        // février des années bissextiles (29 jours)
+        if ( m == 2 && bissextile == true && j > 29 ) return false;
+        // si on est encore là, cela signifie que la date est correcte
+        return true;
+	}  
+	
+	/**
+	 * convertit une chaine date en un objet Date
+	 * @param uneChaineDate   la chaine à convertir
+	 * @return                l'objet Date obtenu par la conversion de la chaine (ou null si la chaine est incorrecte)
+	 * @throws ParseException si la chaine ne peut pas être convertie en date
+	 */
+	public static Date convertirEnDate(String uneChaineDate) throws ParseException {
+		SimpleDateFormat leFormat = new SimpleDateFormat("dd/MM/yyyy");
+		try
+		{	return leFormat.parse(uneChaineDate);
+		}
+		catch (Exception ex) {
+			return null;
+		}
+	}
+
+	/**
+	 * convertit une chaine date en un objet Date
+	 * @param uneChaineDate   la chaine à convertir
+	 * @param unFormat        le format de la chaine fournie (ex : "yyyy-MM-dd HH:mm:ss" pour format US)
+	 * @return                l'objet Date obtenu par la conversion de la chaine
+	 * @throws ParseException si la chaine ne peut pas être convertie en date
+	 */
+	public static Date convertirEnDate(String uneChaineDate, String unFormat) throws ParseException {
+		SimpleDateFormat leFormat = new SimpleDateFormat(unFormat);
+		return leFormat.parse(uneChaineDate);
+	}
+	
+	/**
+	 * convertit une chaine dateHeure en un objet Date
+	 * @param uneChaineDateHeure la chaine à convertir
+	 * @return                   l'objet Date obtenu par la conversion de la chaine (ou null si la chaine est incorrecte)
+	 * @throws ParseException la chaine ne peut pas être convertie en date
+	 */
+	public static Date convertirEnDateHeure(String uneChaineDateHeure) throws ParseException {
+		SimpleDateFormat leFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+		try
+		{	return leFormat.parse(uneChaineDateHeure);
+		}
+		catch (Exception ex) {
+			return null;
+		}
+	}
+	
+	/**
+	 * convertit une date en une chaine formatée
+	 * @param uneDate la date à formater
+	 * @return        la chaine formatée
+	 */
+	public static String formaterDate(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("dd/MM/yyyy");
+		return leFormat.format(uneDate);
+	}
+
+	/**
+	 * convertit une date en une chaine formatée comprenant également l'heure
+	 * @param uneDate la date et l'heure à formater
+	 * @return        la chaine formatée
+	 */
+	public static String formaterDateHeure(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+		return leFormat.format(uneDate);
+	}
+
+	/**
+	 * convertit une date en une chaine formatée comprenant également l'heure (format FR)
+	 * @param uneDate la date et l'heure à formater
+	 * @return        la chaine formatée
+	 */
+	public static String formaterDateHeureFR(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+		return leFormat.format(uneDate);
+	}
+	
+	/**
+	 * convertit une date en une chaine formatée comprenant également l'heure (format US)
+	 * @param uneDate la date et l'heure à formater
+	 * @return        la chaine formatée
+	 */
+	public static String formaterDateHeureUS(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+		return leFormat.format(uneDate);
+	}
+	
+	/**
+	 * fournit le libellé du jour de la semaine à partir d'une date
+	 * @param uneDate la date étudiée
+	 * @return        le jour de la semaine (exemples : "dimanche", "lundi", ...)
+	 */
+	public static String getLibelleJour(Date uneDate)	{
+		SimpleDateFormat leFormat = new SimpleDateFormat("EEEE");	// "EEEE" : jour de la semaine
+		return leFormat.format(uneDate);
+	}
+
+	/**
+	 * fournit le numéro de jour de la semaine à partir d'une date
+	 * @param uneDate la date étudiée
+	 * @return        le numéro de jour (1 à 31)
+	 */
+	public static int getNumeroJour(Date uneDate)	{
+		SimpleDateFormat leFormat = new SimpleDateFormat("dd");	// "dd" : numéro de jour
+		return Integer.parseInt(leFormat.format(uneDate));
+	}
+	
+	/**
+	 * fournit le libellé de mois à partir d'une date
+	 * @param uneDate la date étudiée
+	 * @return        le libellé du mois
+	 */
+	public static String getLibelleMois(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("MMMM");	// "MMMM" : libellé du mois
+		return leFormat.format(uneDate);
+	}
+	
+	/**
+	 * fournit le numéro de mois à partir d'une date
+	 * @param uneDate la date étudiée
+	 * @return        le mois ( 1 à 12)
+	 */
+	public static int getNumeroMois(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("MM");	// "MM" : mois sur 2 chiffres
+		return Integer.parseInt(leFormat.format(uneDate));
+	}
+	
+	/**
+	 * fournit l'année à partir d'une date
+	 * @param uneDate la date étudiée
+	 * @return        l'année sur 4 chiffres
+	 */
+	public static int getAnnee(Date uneDate) {
+		SimpleDateFormat leFormat = new SimpleDateFormat("yyyy");	// "yyyy" : année sur 4 chiffres
+		return Integer.parseInt(leFormat.format(uneDate));
+	}
+	
+	/**
+	 * fournit une date en ajoutant des jours à une autre date
+	 * @param uneDate   la date de départ
+	 * @param nbDeJours le nombre de jours à ajouter (ce nombre peut être négatif)
+	 * @return          la nouvelle date obtenue
+	 */
+	public static Date ajouterDesJours(Date uneDate, int nbDeJours) {
+		Calendar calendrier = Calendar.getInstance();
+		calendrier.setTime(uneDate);
+		calendrier.add(Calendar.DATE, nbDeJours);
+		return calendrier.getTime();
+	}
+	
+	/**
+	 * fournit la durée (en secondes) entre 2 dates
+	 * @param dateDebut la date de début
+	 * @param dateFin   la date de fin
+	 * @return la durée (en secondes) entre 2 dates
+	 */
+	public static double getDureeEnSecondes(Date dateDebut, Date dateFin) {
+		// getTime fournit le nombre de millisecondes écoulées depuis le 1/1/1970 à 00:00:00
+		return (double)(dateFin.getTime() - dateDebut.getTime()) / 1000;
+	}
+	
+	/**
+	 * La fonction DateUS convertit une date française (j/m/a) au format US (a-m-j)
+	 * par exemple, le paramètre '16/05/2007' donnera '2007-05-16'
+	 * @param laDate la date à transformer
+	 * @return       la date transformée
+	 */
+	public static String getDateUS (String laDate)
+	{	String[] tableau = laDate.split ("/");		// on extrait les segments de la chaine laDate séparés par des "/"
+		String J = tableau[0];
+		String M = tableau[1];
+		String A = tableau[2];
+		return (A + "-" + M + "-" + J);				// on les reconcatène dans un ordre différent
+	}
+
+	/**
+	 * La fonction DateFR convertit une date US (a-m-j) au format Français (j/m/a)
+	 * par exemple, le paramètre '2007-05-16' donnera '16/05/2007'
+	 * @param laDate la date à transformer
+	 * @return       la date transformée
+	 */
+	public static String getDateFR (String laDate)
+	{	String[] tableau = laDate.split ("-");		// on extrait les segments de la chaine laDate séparés par des "-"
+		String A = tableau[0];
+		String M = tableau[1];
+		String J = tableau[2];
+		return (J + "/" + M + "/" + A);				// on les reconcatène dans un ordre différent
+	}
+
+	
+	// --------------------------------------------------------------------------------------------------------------------------
+	// --------------------------------------outils concernant le traitement des chaines ----------------------------------------
+	// --------------------------------------------------------------------------------------------------------------------------	
+
+	/**
+	 * complète la chaine fournie par des espaces jusqu'à la longueur désirée
+	 * @param laChaine la chaine à compléter
+	 * @param longueur la longueur à obtenir
+	 * @return         la chaine complétée
+	 */
+	public static String completerChaine(String laChaine, int longueur) {
+		while ( laChaine.length() < longueur ) {
+			laChaine = laChaine + " ";
+		}
+		return laChaine;
+	}
+	
+	/**
+	 * complète la chaine fournie par un caractère choisi jusqu'à la longueur désirée
+	 * @param laChaine    la chaine à compléter
+	 * @param longueur    la longueur à obtenir
+	 * @param leCaractere le caractère utilisé pour compléter la chaine
+	 * @return            la chaine complétée
+	 */
+	public static String completerChaine(String laChaine, int longueur, char leCaractere) {
+		while ( laChaine.length() < longueur ) {
+			laChaine = laChaine + leCaractere;
+		}
+		return laChaine;
+	}	
+	
+    /**
+     * reformate un numéro de téléphone en 5 groupes de 2 chiffres séparés par des points.
+     * @param laChaine le numéro à transformer
+     * @return         le numéro transformé
+     */
+	public static String corrigerTelephone(String laChaine)
+	{	String temp;
+		String resultat;
+		temp = laChaine;
+		temp = temp.replace(" ", "");		// supprime les espaces
+		temp = temp.replace(".", "");		// supprime les points
+		temp = temp.replace(",", "");		// supprime les virgules
+		temp = temp.replace("-", "");		// supprime les tirets
+		temp = temp.replace("_", "");		// supprime les underscore
+		temp = temp.replace("/", "");		// supprime les slash
+		if (temp.length() == 10 && Outils.isNumeric(temp))
+		{
+			resultat = temp.substring(0, 2) + ".";
+			resultat += temp.substring(2, 4) + ".";
+			resultat += temp.substring(4, 6) + ".";
+			resultat += temp.substring(6, 8) + ".";
+			resultat += temp.substring(8, 10);
+			return resultat;
+		}
+		else
+		{
+			return laChaine;
+		}
+	}
+	
+    /**
+     * reformate un prénom simple ou composé.
+     *    "charles" est transformé en "Charles".
+     *    "charles-edouard" est transformé en "Charles-Edouard".
+     * @param laChaine le prénom à transformer
+     * @return         le prénom transformé
+     */
+    public static String corrigerPrenom(String laChaine)
+    {   String partie1;         // la partie 1 du résultat (Première Majuscule)
+        String partie2;			// la partie 2 du résultat (minuscules et tiret)
+        String partie3;			// la partie 3 du résultat (Deuxième majuscule)
+        String partie4;			// la partie 4 du résultat (minuscules)
+        int longueur;			// longueur de la chaîne saisie
+        int positionTiret;		// position du tiret
+
+        laChaine = laChaine.trim();      // supprime les espaces inutiles à gauche et à droite
+        longueur = laChaine.length();
+        if (longueur < 2) return laChaine.toUpperCase();
+        positionTiret = laChaine.indexOf("-");
+        if (positionTiret == -1)
+        {
+            partie1 = laChaine.substring(0, 1);
+            partie2 = laChaine.substring(1);
+            return partie1.toUpperCase() + partie2.toLowerCase();
+        }
+        else
+        {
+            partie1 = laChaine.substring(0, 1);
+            partie2 = laChaine.substring(1, positionTiret);
+            partie3 = laChaine.substring(positionTiret + 1, positionTiret + 2);
+            partie4 = laChaine.substring(positionTiret + 2);
+            return partie1.toUpperCase() + partie2.toLowerCase() + "-" + partie3.toUpperCase() + partie4.toLowerCase();
+        }
+    }
+	
+	/**
+	 * fournit le hashage d'une chaine en SHA1
+	 * @param laChaineAcoder la chaine dont on veut le hashage
+	 * @return le hashage du paramètre laChaineAcoder en SHA1
+	 */
+	public static String sha1(String laChaineAcoder)
+	{
+		byte[] laChaineCodee = null;
+		try {
+			MessageDigest codeur = MessageDigest.getInstance("sha-1");
+			codeur.update(laChaineAcoder.getBytes());
+			laChaineCodee = codeur.digest();
+			
+		} catch (NoSuchAlgorithmException e) {
+		}
+		return bytesToHex(laChaineCodee);
+	}
+	
+	/**
+	 * fournit la représentation hexadécimale d'un tableau d'octets
+	 * @param tableau le tableau d'octets à représenter en hexadécimal
+	 * @return la représentation hexadécimale du tableau d'octets passé en paramètre
+	 */
+	private static String bytesToHex(byte[] tableau) {
+		char hexDigits[] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
+		StringBuffer buffer = new StringBuffer();
+		for (int i = 0; i < tableau.length; i++) {
+			buffer.append(hexDigits[(tableau[i] >> 4) & 0x0f]);
+			buffer.append(hexDigits[tableau[i] & 0x0f]);
+		}
+		return buffer.toString();
+	}
+	
+	
+}
