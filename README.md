@@ -6,12 +6,14 @@
 
 `triface` est un projet réalisé dans le cadre d'un cours d'IHM (Interface Homme-Machine).
 
-## Contenu actuel
+## Contenu
 
-Le dépôt est en cours d'initialisation et contient pour l'instant :
+Application Java Swing de gestion des matières d'un lycée : elle affiche les matières de la table `Matieres` d'une base MySQL `lycee` et permet d'en ajouter, d'en modifier et d'en supprimer.
 
-- `README.md` : ce fichier de présentation ;
-- `.gitattributes` : normalisation automatique des fins de ligne (LF) pour les fichiers texte.
+- `src/laureline/frames/Form1.java` : la fenêtre « Gestion des matières » et les requêtes SQL (JDBC) ;
+- `src/laureline/frames/Outils.java` : méthodes utilitaires (boîtes de dialogue, chaînes, nombres, dates).
+
+L'application se connecte à `jdbc:mysql://localhost/lycee` et a besoin du pilote MySQL Connector/J dans le classpath.
 
 ## Pour commencer
 
