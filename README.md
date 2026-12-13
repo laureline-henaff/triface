@@ -16,12 +16,12 @@ Application Java Swing de gestion des matières d'un lycée : elle affiche les m
 ## Lancer l'application
 
 - Une base MySQL `lycee` accessible sur `localhost` (utilisateur `root`, sans mot de passe, comme réglé dans `Form1.java`) avec une table `Matieres` aux colonnes `CodeMatiere` (5 caractères au plus) et `LibelleMatiere`.
-- Le pilote MySQL Connector/J dans le classpath (testé avec les versions 5.1.49 et 9.1.0) ; il est chargé automatiquement.
+- Un JDK (Java 21 pour la CI) et Maven. Maven récupère le pilote MySQL Connector/J déclaré dans `pom.xml`.
 - Classe principale : `laureline.frames.Form1`.
 
 ```bash
-javac -d bin src/laureline/frames/*.java
-java -cp "bin:mysql-connector-j-9.1.0.jar" laureline.frames.Form1
+mvn package dependency:copy-dependencies -DincludeScope=runtime
+java -cp "target/classes:target/dependency/*" laureline.frames.Form1
 ```
 
 Sous Windows, remplacer `:` par `;` dans le classpath.
@@ -32,3 +32,22 @@ Sous Windows, remplacer `:` par `;` dans le classpath.
 git clone https://github.com/laureline-henaff/triface.git
 cd triface
 ```
+
+## Mises à jour techniques
+
+Dependabot vérifie chaque semaine le JDK Eclipse Temurin, Maven et ses
+dépendances (dont MySQL Connector/J), l’image MySQL et les actions GitHub.
+Les nouvelles versions, y compris les versions majeures détectées, font
+l’objet de PR à vérifier avant fusion.
+
+La CI compile le code Swing avec le JDK déclaré dans le `Dockerfile` et
+vérifie JDBC avec une instance MySQL de test. Pour lancer la même vérification
+avec Docker Compose :
+
+```bash
+docker compose run --build --rm verify
+docker compose down --volumes
+```
+
+Le test utilise une base jetable dédiée. La migration d’une base existante,
+de son schéma ou de ses données se fait séparément.
