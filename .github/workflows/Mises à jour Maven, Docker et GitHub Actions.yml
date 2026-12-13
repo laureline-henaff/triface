@@ -109,7 +109,7 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
         with:
-          renovate-version: '44.264.1'
+          renovate-version: '45.32.2'
           token: ${{ (github.event_name != 'pull_request' && secrets.RENOVATE_TOKEN) || github.token }}
         env:
           RENOVATE_DRY_RUN: ${{ steps.mode.outputs.dry_run }}
