@@ -2,15 +2,8 @@ name: Mises à jour Maven, Docker et GitHub Actions
 
 on:
   pull_request:
-    paths:
-      - '.github/workflows/Mises à jour Maven, Docker et GitHub Actions.yml'
   push:
-    branches:
-      - 'main'
-    paths:
-      - '.github/workflows/Mises à jour Maven, Docker et GitHub Actions.yml'
-      - '.github/dependabot.yml'
-      - '.github/dependabot.yaml'
+    branches: [main]
   schedule:
     - cron: '52 7 * * 1'
   workflow_dispatch:
@@ -23,22 +16,76 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: mises-a-jour-dependances-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
+  verify:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compile Swing and verify JDBC against MySQL
+        run: docker compose run --build --rm verify
+      - name: Show MySQL logs on failure
+        if: failure()
+        run: docker compose logs mysql
+      - name: Remove test containers and volumes
+        if: always()
+        run: docker compose down --volumes
+
   renovate:
     name: Vérifier les mises à jour
     if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
+    concurrency:
+      group: mises-a-jour-dependances-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '0' || '1' }}
+
+      - name: Vérifier les fichiers modifiés
+        id: changes
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          WORKFLOW_PATH: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+
+          workflow_path="${WORKFLOW_PATH#"${GITHUB_REPOSITORY}/"}"
+          workflow_path="${workflow_path%@*}"
+          paths=("$workflow_path")
+
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              base=$(git rev-parse HEAD^1)
+              ;;
+            push)
+              base="$BEFORE_SHA"
+              paths+=(.github/dependabot.yml .github/dependabot.yaml)
+              ;;
+            *)
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed=$(git diff --name-only "$base" HEAD -- "${paths[@]}")
+          if [[ -n "$changed" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Déterminer le mode d’exécution
+        if: steps.changes.outputs.run == 'true'
         id: mode
         env:
           REQUESTED_DRY_RUN: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
@@ -59,6 +106,7 @@ jobs:
           fi
 
       - name: Exécuter Renovate
+        if: steps.changes.outputs.run == 'true'
         uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
         with:
           renovate-version: '44.264.1'
