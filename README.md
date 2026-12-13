@@ -16,7 +16,7 @@ Application Java Swing de gestion des matières d'un lycée : elle affiche les m
 ## Lancer l'application
 
 - Une base MySQL `lycee` accessible sur `localhost` (utilisateur `root`, sans mot de passe, comme réglé dans `Form1.java`) avec une table `Matieres` aux colonnes `CodeMatiere` (5 caractères au plus) et `LibelleMatiere`.
-- Un JDK (Java 21 pour la CI) et Maven. Maven récupère le pilote MySQL Connector/J déclaré dans `pom.xml`.
+- Un JDK (Java 25 LTS pour la CI) et Maven. Maven récupère le pilote MySQL Connector/J déclaré dans `pom.xml`.
 - Classe principale : `laureline.frames.Form1`.
 
 ```bash
