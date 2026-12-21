@@ -1,4 +1,4 @@
-FROM maven:3.10.2-eclipse-temurin-27 AS maven
+FROM maven:3.10.3-eclipse-temurin-27 AS maven
 FROM eclipse-temurin:27-jdk
 
 COPY --from=maven /usr/share/maven /usr/share/maven
